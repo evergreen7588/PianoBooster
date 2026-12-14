@@ -326,7 +326,28 @@ void CConductor::reconnectMidi()
     }
     m_settings->updateWarningMessages();
 }
+void CConductor::pauseOnErrorCheck()
+{
+    if (m_playMode != PB_PLAY_MODE_followYou || m_stoppedOnError)
+        return;
 
+    double loopBars = m_bar.getLoopingBars();
+    if (loopBars <= 0.0)
+        return;                 // repeat option is off
+    if (m_bar.seekingBarNumber())
+        return;                 // still jumping to the start bar
+
+    // Ignore errors during the first bar after the start point
+    const double graceBars = 1.0;
+    double startBar = m_bar.getPlayUptoBar() - loopBars;
+    if (m_bar.getCurrentBarPos() < startBar + graceBars)
+        return;
+
+    m_stoppedOnError = true;
+    playMusic(false);
+  
+    setEventBits(EVENT_BITS_forceRatingRedraw | EVENT_BITS_pausedOnError);
+}
 void CConductor::playMusic(bool start)
 {
     reconnectMidi();
@@ -681,7 +702,8 @@ void CConductor::pianistInput(CMidiEvent inputNote)
 
 
 
-
+ 
+                pauseOnErrorCheck();
                 if (m_settings->followThroughErrors() && m_playMode == PB_PLAY_MODE_followYou) // If the setting is checked, errors cause following too
                   {
                     if (m_chordDeltaTime <= -m_cfg_playZoneEarly) // We're hitting bad notes, but earlier than the zone (so ignore them)
@@ -692,12 +714,14 @@ void CConductor::pianistInput(CMidiEvent inputNote)
                       }
                     else // Hitting bad notes within the zone (so register them)
                       {
+
                     // Register the wrong note in the ratings calculation (if not as missed notes, I don't believe it's factored in)
                     missedNotesColor(Cfg::pianoBadColor());
                     m_rating.lateNotes(m_wantedChord.length() - m_goodPlayedNotes.length());
                     setEventBits(EVENT_BITS_forceRatingRedraw);
                     fetchNextChord(); // Skip through the wrong note and continue to the next
 
+ 
                     // Was the next note the one keyed by accident (dyslexia)?  If so, validate it instead and continue as usual.
                     if (m_wantedChord.searchChord(inputNote.note(), m_transpose)) // replaces validatePianistNote ignoring out-of-zone
                       {
@@ -859,6 +883,9 @@ void CConductor::followPlaying()
         {
             missedNotesColor(Cfg::playedStoppedColor());
             fetchNextChord();
+
+
+
             m_rating.lateNotes(m_wantedChord.length() - m_goodPlayedNotes.length());
             setEventBits( EVENT_BITS_forceRatingRedraw);
         }
@@ -938,6 +965,7 @@ void CConductor::realTimeEngine(int mSecTicks)
 
         if (m_pianistTiming > m_cfg_playZoneLate)
         {
+           
             if (m_followPlayingTimeOut == false)
             {
                 m_followPlayingTimeOut = true;
@@ -945,8 +973,14 @@ void CConductor::realTimeEngine(int mSecTicks)
                 m_tempo.clearPlayingTicks();
                 m_rating.lateNotes(m_wantedChord.length() - m_goodPlayedNotes.length());
                 setEventBits( EVENT_BITS_forceRatingRedraw);
+                pauseOnErrorCheck();
 
                 missedNotesColor(Cfg::playedStoppedColor());
+
+
+
+
+
                 findImminentNotesOff();
                 // Don't keep any saved notes off if there are no notes down
                 if (m_piano->pianistAllNotesDown() == 0)
@@ -1064,6 +1098,7 @@ void CConductor::rewind()
     }
     m_lastSound = -1;
     m_rating.reset();
+    m_stoppedOnError = false;
     m_playingDeltaTime = 0;
     m_tempo.reset();
 
@@ -1111,3 +1146,4 @@ void CConductor::init2(CScore * scoreWin, CSettings* settings)
 
     rewind();
 }
+

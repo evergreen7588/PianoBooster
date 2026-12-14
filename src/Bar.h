@@ -39,6 +39,8 @@
 #define EVENT_BITS_UptoBarReached          0x0010 // Used for looping when playing between two bars.
 #define EVENT_BITS_loadSong                0x0020 // load song
 
+#define EVENT_BITS_pausedOnError           0x0040 // paused by pause-on-error mode
+
 typedef unsigned long eventBits_t;
 
 // controls the bar numbers

@@ -209,6 +209,14 @@ void GuiTopBar::updateTranslate(){
 void GuiTopBar::on_playButton_clicked(bool clicked)
 {
     if (!m_song) return;
+    if (m_song->stoppedOnError())
+    {
+        // Paused by an error: Play restarts from the selected start bar
+        m_atTheEndOfTheSong = false;
+        m_song->playFromStartBar();
+        setPlayButtonState(true);
+        return;
+    }
 
     if (m_atTheEndOfTheSong)
         m_song->rewind();

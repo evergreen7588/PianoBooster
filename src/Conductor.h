@@ -193,6 +193,10 @@ public:
     void setPlayUptoBar(double bar){ m_bar.setPlayUptoBar(bar);}
     double getPlayUptoBar(){ return m_bar.getPlayUptoBar();}
     void setLoopingBars(double bars){ m_bar.setLoopingBars(bars);}
+    // Pause-on-error practice mode (follow mode + repeat option only)
+    bool stoppedOnError() { return m_stoppedOnError; }
+    void pauseOnErrorCheck();
+    bool m_stoppedOnError = false;
     double getLoopingBars(){ return m_bar.getLoopingBars();}
 
     void mutePianistPart(bool state);

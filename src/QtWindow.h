@@ -69,6 +69,9 @@ public:
         }
         if ((eventBits & EVENT_BITS_loadSong) != 0){
             m_topBar->setPlayButtonState(false, true);
+        } 
+       if ((eventBits & EVENT_BITS_pausedOnError) != 0){
+            m_topBar->setPlayButtonState(false);
         }
     }
 
